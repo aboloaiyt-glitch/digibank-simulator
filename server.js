@@ -33,12 +33,26 @@ db.serialize(() => {
   )`);
   const adminUser = process.env.ADMIN_USERNAME || "admin";
   const adminPass = process.env.ADMIN_PASSWORD || "ChangeMe-123!";
-  db.get("SELECT id FROM users WHERE username = ?", [adminUser], async (err, row) => {
-    if (err || row) return;
-    const hash = await bcrypt.hash(adminPass, 12);
-    db.run("INSERT INTO users(username,full_name,account_no,password_hash,balance,active) VALUES(?,?,?,?,0,1)",
-      [adminUser, "مدير النظام التجريبي", "ADMIN-000", hash]);
-  });
+  // Keep the administrator credentials synchronized with Render environment variables.
+  // Older deployments may already contain the original ADMIN-000 row.
+  bcrypt.hash(adminPass, 12).then((hash) => {
+    db.get("SELECT id FROM users WHERE account_no = ?", ["ADMIN-000"], (err, row) => {
+      if (err) return console.error("Admin lookup failed:", err.message);
+      if (row) {
+        db.run("UPDATE users SET username=?, password_hash=?, full_name=?, active=1 WHERE id=?",
+          [adminUser, hash, "مدير النظام التجريبي", row.id], (updateErr) => {
+            if (updateErr) console.error("Admin credential update failed:", updateErr.message);
+            else console.log("Administrator credentials synchronized.");
+          });
+      } else {
+        db.run("INSERT INTO users(username,full_name,account_no,password_hash,balance,active) VALUES(?,?,?,?,0,1)",
+          [adminUser, "مدير النظام التجريبي", "ADMIN-000", hash], (insertErr) => {
+            if (insertErr) console.error("Admin creation failed:", insertErr.message);
+            else console.log("Administrator account created.");
+          });
+      }
+    });
+  }).catch((hashErr) => console.error("Admin password hashing failed:", hashErr.message));
 });
 
 // Serve the homepage from the repository root (no public/ folder required).
