@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#8b1724"><link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#8b1724">
 <title>DigiBank Simulator</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f3f4f6;color:#20232a;font-family:Tahoma,Arial,sans-serif}
 header{background:linear-gradient(120deg,#a7192b,#e52c35);color:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center}
@@ -12,7 +12,6 @@ input{border:1px solid #ccd1d8;background:#fff}button{border:0;background:#a91d2
 button.secondary{background:#5b6472}button.warn{background:#d58a12}.hidden{display:none}.balance{font-size:30px;font-weight:bold;color:#16824b}
 .notice{background:#fff4d8;border:1px solid #e8c56c;color:#684d0c;padding:12px;border-radius:10px;margin:12px 0}
 .row{border-bottom:1px solid #eee;padding:10px 0}.muted{color:#697386;font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1;min-width:110px}
-table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:right;padding:9px;border-bottom:1px solid #eee}
 .stamp{font-weight:bold;color:#a7192b;border:2px dashed #a7192b;padding:7px;text-align:center;border-radius:8px}
 @media(max-width:520px){header{padding:14px}main{margin:12px auto}.card{padding:15px}}
 </style></head><body>
@@ -21,33 +20,31 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:right;
 <div class="notice">هذا نظام تجريبي مستقل. لا يتصل ببنك الخرطوم أو أي شبكة مصرفية، ولا ينفّذ تحويلات مالية حقيقية. كل الأرصدة والإيصالات تجريبية فقط.</div>
 <section id="login" class="card"><h2>تسجيل الدخول</h2>
 <div class="grid"><input id="username" placeholder="اسم المستخدم"><input id="password" type="password" placeholder="كلمة المرور"></div>
-<button onclick="login()">دخول</button><p class="muted">للمشرف: بيانات الدخول التي تحددها في إعدادات الخادم.</p><p id="loginMsg"></p></section>
+<button onclick="login()">دخول</button><p class="muted">للمشرف: استخدم بيانات المشرف التي تحددها في إعدادات Render.</p><p id="loginMsg"></p></section>
 <section id="userPanel" class="hidden">
 <div class="card"><div class="actions"><h2 style="flex:1">الحساب التجريبي</h2><button class="secondary" onclick="logout()">خروج</button></div>
 <div id="userName"></div><div class="muted">الرصيد التجريبي</div><div id="balance" class="balance"></div><div id="accountNo" class="muted"></div></div>
 <div class="card"><h2>تحويل تجريبي داخلي</h2><input id="toAccount" placeholder="رقم حساب تجريبي مستفيد"><input id="amount" type="number" min="0.01" step="0.01" placeholder="المبلغ"><input id="note" placeholder="ملاحظة (اختياري)"><button onclick="transfer()">تنفيذ التحويل التجريبي</button><div id="receipt"></div></div>
 <div class="card"><h2>سجل العمليات</h2><div id="userTx"></div></div></section>
 <section id="adminPanel" class="hidden">
-<div class="card"><div class="actions"><h2 style="flex:1">لوحة المشرف</h2><button class="secondary" onclick="logout()">خروج</button></div>
-<div class="stamp">بيئة محاكاة — لا توجد أموال حقيقية</div></div>
+<div class="card"><div class="actions"><h2 style="flex:1">لوحة المشرف</h2><button class="secondary" onclick="logout()">خروج</button></div><div class="stamp">بيئة محاكاة — لا توجد أموال حقيقية</div></div>
 <div class="card"><h2>إنشاء حساب تجريبي</h2><div class="grid"><input id="newUsername" placeholder="اسم المستخدم"><input id="newName" placeholder="الاسم الكامل"><input id="newAccount" placeholder="رقم الحساب التجريبي"><input id="newPass" type="password" placeholder="كلمة المرور (8 أحرف فأكثر)"><input id="opening" type="number" min="0" placeholder="رصيد افتتاحي تجريبي"></div><button onclick="createUser()">إنشاء الحساب</button><p id="createMsg"></p></div>
-<div class="card"><h2>إدارة الحسابات</h2><div id="users"></div></div>
-<div class="card"><h2>آخر العمليات</h2><div id="adminTx"></div></div></section>
+<div class="card"><h2>إدارة الحسابات</h2><div id="users"></div></div><div class="card"><h2>آخر العمليات</h2><div id="adminTx"></div></div></section>
 </main>
 <script>
 async function api(url,opts={}){const r=await fetch(url,{...opts,headers:{'Content-Type':'application/json',...(opts.headers||{})}});const d=await r.json();if(!r.ok)throw Error(d.error||'حدث خطأ');return d}
 function show(id){['login','userPanel','adminPanel'].forEach(x=>document.getElementById(x).classList.add('hidden'));document.getElementById(id).classList.remove('hidden')}
 function msg(id,s){document.getElementById(id).textContent=s}
-async function login(){try{let d=await api('/api/login',{method:'POST',body:JSON.stringify({username:username.value,password:password.value})});await load();}catch(e){msg('loginMsg',e.message)}}
+async function login(){try{await api('/api/login',{method:'POST',body:JSON.stringify({username:document.getElementById('username').value,password:document.getElementById('password').value})});await load()}catch(e){msg('loginMsg',e.message)}}
 async function load(){let d=await api('/api/me');if(d.role==='admin'){show('adminPanel');await loadAdmin()}else{show('userPanel');renderUser(d.user);await loadUserTx()}}
-function renderUser(u){userName.textContent=u.full_name;balance.textContent=Number(u.balance).toFixed(2)+' وحدة تجريبية';accountNo.textContent='رقم الحساب التجريبي: '+u.account_no}
+function renderUser(u){document.getElementById('userName').textContent=u.full_name;document.getElementById('balance').textContent=Number(u.balance).toFixed(2)+' وحدة تجريبية';document.getElementById('accountNo').textContent='رقم الحساب التجريبي: '+u.account_no}
 async function logout(){await api('/api/logout',{method:'POST'});show('login')}
-async function transfer(){try{let d=await api('/api/transfer',{method:'POST',body:JSON.stringify({account_no:toAccount.value,amount:amount.value,note:note.value})});receipt.innerHTML=`<div class="card"><div class="stamp">إيصال تجريبي — غير صالح كإثبات دفع</div><h2>تم تسجيل التحويل داخل المحاكاة</h2><p>المرجع: ${d.ref}</p><p>المستفيد: ${d.receiver}</p><p>المبلغ: ${d.amount.toFixed(2)} وحدة تجريبية</p></div>`;let me=await api('/api/me');renderUser(me.user);await loadUserTx()}catch(e){alert(e.message)}}
-async function createUser(){try{await api('/api/admin/users',{method:'POST',body:JSON.stringify({username:newUsername.value,full_name:newName.value,account_no:newAccount.value,password:newPass.value,opening_balance:opening.value||0})});msg('createMsg','تم إنشاء الحساب التجريبي');await loadAdmin()}catch(e){msg('createMsg',e.message)}}
+async function transfer(){try{let d=await api('/api/transfer',{method:'POST',body:JSON.stringify({account_no:document.getElementById('toAccount').value,amount:document.getElementById('amount').value,note:document.getElementById('note').value})});document.getElementById('receipt').innerHTML=`<div class="card"><div class="stamp">إيصال تجريبي — غير صالح كإثبات دفع</div><h2>تم تسجيل التحويل داخل المحاكاة</h2><p>المرجع: ${d.ref}</p><p>المستفيد: ${d.receiver}</p><p>المبلغ: ${Number(d.amount).toFixed(2)} وحدة تجريبية</p></div>`;let me=await api('/api/me');renderUser(me.user);await loadUserTx()}catch(e){alert(e.message)}}
+async function createUser(){try{await api('/api/admin/users',{method:'POST',body:JSON.stringify({username:document.getElementById('newUsername').value,full_name:document.getElementById('newName').value,account_no:document.getElementById('newAccount').value,password:document.getElementById('newPass').value,opening_balance:document.getElementById('opening').value||0})});msg('createMsg','تم إنشاء الحساب التجريبي');await loadAdmin()}catch(e){msg('createMsg',e.message)}}
 async function balanceAction(id,action){let amount=prompt('أدخل المبلغ التجريبي:');if(!amount)return;let note=prompt('ملاحظة العملية (اختياري):')||'';try{await api('/api/admin/balance',{method:'POST',body:JSON.stringify({user_id:id,action,amount,note})});await loadAdmin()}catch(e){alert(e.message)}}
 async function statusAction(id,active){try{await api('/api/admin/status',{method:'POST',body:JSON.stringify({user_id:id,active})});await loadAdmin()}catch(e){alert(e.message)}}
-async function loadAdmin(){let us=await api('/api/admin/users');users.innerHTML=us.map(u=>`<div class="row"><b>${esc(u.full_name)}</b><div class="muted">#${u.id} · ${esc(u.account_no)} · ${u.active?'نشط':'موقوف'}</div><b>${Number(u.balance).toFixed(2)} وحدة تجريبية</b><div class="actions"><button onclick="balanceAction(${u.id},'credit')">إضافة رصيد</button><button class="warn" onclick="balanceAction(${u.id},'debit')">خصم رصيد</button><button class="secondary" onclick="statusAction(${u.id},${u.active?0:1})">${u.active?'إيقاف':'تفعيل'}</button></div></div>`).join('')||'لا توجد حسابات';let tx=await api('/api/transactions');adminTx.innerHTML=tx.map(t=>`<div class="row">${esc(t.ref)} · ${Number(t.amount).toFixed(2)} وحدة تجريبية<br><span class="muted">${esc(t.sender||'إدارة')} ← ${esc(t.receiver||'')}</span></div>`).join('')||'لا توجد عمليات'}
-async function loadUserTx(){let tx=await api('/api/transactions');userTx.innerHTML=tx.map(t=>`<div class="row">${esc(t.ref)} · ${Number(t.amount).toFixed(2)} وحدة تجريبية<br><span class="muted">${esc(t.created_at||'')}</span></div>`).join('')||'لا توجد عمليات'}
+async function loadAdmin(){let us=await api('/api/admin/users');document.getElementById('users').innerHTML=us.map(u=>`<div class="row"><b>${esc(u.full_name)}</b><div class="muted">#${u.id} · ${esc(u.account_no)} · ${u.active?'نشط':'موقوف'}</div><b>${Number(u.balance).toFixed(2)} وحدة تجريبية</b><div class="actions"><button onclick="balanceAction(${u.id},'credit')">إضافة رصيد</button><button class="warn" onclick="balanceAction(${u.id},'debit')">خصم رصيد</button><button class="secondary" onclick="statusAction(${u.id},${u.active?0:1})">${u.active?'إيقاف':'تفعيل'}</button></div></div>`).join('')||'لا توجد حسابات';let tx=await api('/api/transactions');document.getElementById('adminTx').innerHTML=tx.map(t=>`<div class="row">${esc(t.ref)} · ${Number(t.amount).toFixed(2)} وحدة تجريبية<br><span class="muted">${esc(t.sender||'إدارة')} ← ${esc(t.receiver||'')}</span></div>`).join('')||'لا توجد عمليات'}
+async function loadUserTx(){let tx=await api('/api/transactions');document.getElementById('userTx').innerHTML=tx.map(t=>`<div class="row">${esc(t.ref)} · ${Number(t.amount).toFixed(2)} وحدة تجريبية<br><span class="muted">${esc(t.created_at||'')}</span></div>`).join('')||'لا توجد عمليات'}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 api('/api/me').then(load).catch(()=>show('login'));
 </script></body></html>
