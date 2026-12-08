@@ -1,13 +1,14 @@
 {
   "name": "digibank-simulator",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Clearly labeled educational banking simulator",
+  "version": "1.0.1",
+  "description": "Educational banking simulator only; no real banking connection",
+  "main": "server.js",
   "scripts": {"start": "node server.js"},
   "dependencies": {
     "bcryptjs": "^2.4.3",
+    "connect-sqlite3": "^0.9.13",
     "express": "^4.21.2",
     "express-session": "^1.18.1",
-    "better-sqlite3": "^11.8.1"
+    "sqlite3": "^5.1.7"
   }
 }
